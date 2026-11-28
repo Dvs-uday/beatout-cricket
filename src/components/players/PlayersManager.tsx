@@ -16,7 +16,7 @@ import { useAdminStore } from '../../store/useAdminStore';
 import { useToast } from '../layout/ToastContainer';
 
 interface PlayersManagerProps {
-  onOpenPinModal: () => void;
+  onOpenPinModal: (callback?: () => void) => void;
 }
 
 export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }) => {
@@ -40,34 +40,33 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
 
   const activeCount = useMemo(() => players.filter(p => p.is_active).length, [players]);
 
-  const handleAddSingle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isAdmin) {
-      onOpenPinModal();
-      return;
-    }
-
+  const handleAddSingle = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     const clean = singleName.trim();
     if (!clean) return;
 
-    setIsSubmitting(true);
-    try {
-      const ok = await addPlayer(clean);
-      if (ok) {
-        setSingleName('');
-        showToast(`Added ${clean} to players pool!`, 'success');
+    const executeAdd = async () => {
+      setIsSubmitting(true);
+      try {
+        const ok = await addPlayer(clean);
+        if (ok) {
+          setSingleName('');
+          showToast(`Added ${clean} to players pool!`, 'success');
+        }
+      } finally {
+        setIsSubmitting(false);
       }
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    };
 
-  const handleBulkAdd = async () => {
     if (!isAdmin) {
-      onOpenPinModal();
+      onOpenPinModal(executeAdd);
       return;
     }
 
+    await executeAdd();
+  };
+
+  const handleBulkAdd = async () => {
     const names = bulkText
       .split('\n')
       .map(n => n.trim())
@@ -78,20 +77,32 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const count = await bulkAddPlayers(names);
-      setBulkText('');
-      setShowBulkAdd(false);
-      showToast(`Added/Updated ${count} players!`, 'success');
-    } finally {
-      setIsSubmitting(false);
+    const executeBulk = async () => {
+      setIsSubmitting(true);
+      try {
+        const count = await bulkAddPlayers(names);
+        setBulkText('');
+        setShowBulkAdd(false);
+        showToast(`Added/Updated ${count} players!`, 'success');
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+
+    if (!isAdmin) {
+      onOpenPinModal(executeBulk);
+      return;
     }
+
+    await executeBulk();
   };
 
   const handleStartRename = (id: string, currentName: string) => {
     if (!isAdmin) {
-      onOpenPinModal();
+      onOpenPinModal(() => {
+        setEditingId(id);
+        setEditName(currentName);
+      });
       return;
     }
     setEditingId(id);
@@ -102,31 +113,44 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
     const clean = editName.trim();
     if (!clean) return;
 
-    setIsSubmitting(true);
-    try {
-      const ok = await updatePlayer(id, clean, isActive);
-      if (ok) {
-        setEditingId(null);
-        showToast('Player updated', 'success');
+    const executeRename = async () => {
+      setIsSubmitting(true);
+      try {
+        const ok = await updatePlayer(id, clean, isActive);
+        if (ok) {
+          setEditingId(null);
+          showToast('Player updated', 'success');
+        }
+      } finally {
+        setIsSubmitting(false);
       }
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    };
 
-  const handleToggleActive = async (id: string, name: string, currentActive: boolean) => {
     if (!isAdmin) {
-      onOpenPinModal();
+      onOpenPinModal(executeRename);
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      await updatePlayer(id, name, !currentActive);
-      showToast(`${name} marked as ${!currentActive ? 'active' : 'inactive'}`, 'info');
-    } finally {
-      setIsSubmitting(false);
+    await executeRename();
+  };
+
+  const handleToggleActive = async (id: string, name: string, currentActive: boolean) => {
+    const executeToggle = async () => {
+      setIsSubmitting(true);
+      try {
+        await updatePlayer(id, name, !currentActive);
+        showToast(`${name} marked as ${!currentActive ? 'active' : 'inactive'}`, 'info');
+      } finally {
+        setIsSubmitting(false);
+      }
+    };
+
+    if (!isAdmin) {
+      onOpenPinModal(executeToggle);
+      return;
     }
+
+    await executeToggle();
   };
 
   return (

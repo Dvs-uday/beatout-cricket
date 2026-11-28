@@ -19,7 +19,7 @@ interface PublicLiveScoreboardProps {
   onOpenRoundSummary: () => void;
   onOpenMatchSummary: () => void;
   onStartNewMatch?: () => void;
-  onOpenPinModal?: () => void;
+  onOpenPinModal?: (callback?: () => void) => void;
 }
 
 export const PublicLiveScoreboard: React.FC<PublicLiveScoreboardProps> = ({
@@ -151,7 +151,7 @@ export const PublicLiveScoreboard: React.FC<PublicLiveScoreboardProps> = ({
               </button>
             ) : onOpenPinModal ? (
               <button
-                onClick={onOpenPinModal}
+                onClick={() => onOpenPinModal?.()}
                 className="flex-1 min-h-[48px] rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-1.5"
               >
                 <span>Admin Login</span>

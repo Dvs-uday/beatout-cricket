@@ -18,7 +18,7 @@ import { useToast } from '../layout/ToastContainer';
 
 interface MatchSetupWizardProps {
   onMatchStarted: () => void;
-  onOpenPinModal: () => void;
+  onOpenPinModal: (callback?: () => void) => void;
 }
 
 export const MatchSetupWizard: React.FC<MatchSetupWizardProps> = ({
@@ -117,32 +117,40 @@ export const MatchSetupWizard: React.FC<MatchSetupWizardProps> = ({
 
   // Submit and start match
   const handleStartNewMatch = async () => {
-    if (!isAdmin) {
-      onOpenPinModal();
-      return;
-    }
-
     if (orderedPlayerIds.length < 2) {
       showToast('Please select at least 2 players for the match', 'warning');
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const matchId = await createMatch(
-        title.trim() || `Weekend Match (${matchDate})`,
-        matchDate,
-        orderedPlayerIds
-      );
+    const currentTitle = title.trim() || `Weekend Match (${matchDate})`;
+    const currentDate = matchDate;
+    const currentOrder = [...orderedPlayerIds];
 
-      if (matchId) {
-        await startMatch(matchId);
-        showToast('Match and Round 1 started!', 'success');
-        onMatchStarted();
+    const executeStart = async () => {
+      setIsSubmitting(true);
+      try {
+        const matchId = await createMatch(
+          currentTitle,
+          currentDate,
+          currentOrder
+        );
+
+        if (matchId) {
+          await startMatch(matchId);
+          showToast('Match and Round 1 started!', 'success');
+          onMatchStarted();
+        }
+      } finally {
+        setIsSubmitting(false);
       }
-    } finally {
-      setIsSubmitting(false);
+    };
+
+    if (!isAdmin) {
+      onOpenPinModal(executeStart);
+      return;
     }
+
+    await executeStart();
   };
 
   return (

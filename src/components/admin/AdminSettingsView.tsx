@@ -20,7 +20,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface AdminSettingsViewProps {
   onStartNewMatch: () => void;
-  onOpenPinModal: () => void;
+  onOpenPinModal: (callback?: () => void) => void;
 }
 
 export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
@@ -40,15 +40,24 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
 
   const handleResetData = async () => {
     setConfirmResetOpen(false);
-    setIsResetting(true);
-    try {
-      const ok = await resetAllData();
-      if (ok) {
-        showToast('All matches and players cleared successfully!', 'info');
+    const executeReset = async () => {
+      setIsResetting(true);
+      try {
+        const ok = await resetAllData();
+        if (ok) {
+          showToast('All matches and players cleared successfully!', 'info');
+        }
+      } finally {
+        setIsResetting(false);
       }
-    } finally {
-      setIsResetting(false);
+    };
+
+    if (!isAdmin) {
+      onOpenPinModal(executeReset);
+      return;
     }
+
+    await executeReset();
   };
 
   const handleChangePin = async (e: React.FormEvent) => {
@@ -139,7 +148,7 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
             </button>
           ) : (
             <button
-              onClick={onOpenPinModal}
+              onClick={() => onOpenPinModal()}
               className="px-3 py-1.5 rounded-xl bg-cricket-600 hover:bg-cricket-500 text-white text-xs font-bold active:scale-95 transition-all"
             >
               Admin Login

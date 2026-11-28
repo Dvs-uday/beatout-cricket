@@ -18,7 +18,7 @@ import { Match, Innings, Player } from '../../types';
 
 interface MatchHistoryViewProps {
   onSelectMatchSummary: (matchId: string) => void;
-  onOpenPinModal: () => void;
+  onOpenPinModal: (callback?: () => void) => void;
 }
 
 export const MatchHistoryView: React.FC<MatchHistoryViewProps> = ({

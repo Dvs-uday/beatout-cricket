@@ -14,7 +14,7 @@ import { useAdminStore } from '../../store/useAdminStore';
 import { useMatchStore } from '../../store/useMatchStore';
 
 interface NavbarProps {
-  onOpenPinModal: () => void;
+  onOpenPinModal: (callback?: () => void) => void;
   isWakeLocked?: boolean;
 }
 
@@ -100,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPinModal, isWakeLocked }) 
           </button>
         ) : (
           <button
-            onClick={onOpenPinModal}
+            onClick={() => onOpenPinModal()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 text-xs font-medium active:scale-95 transition-all"
             title="Tap to sign in as admin."
           >

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { BottomNav, NavTab } from './components/layout/BottomNav';
 import { PWAInstallPrompt } from './components/layout/PWAInstallPrompt';
@@ -24,6 +24,12 @@ export const AppContent: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<NavTab>('live');
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  const adminCallbackRef = useRef<(() => void) | null>(null);
+
+  const handleOpenPinModal = (callback?: () => void) => {
+    adminCallbackRef.current = callback || null;
+    setIsPinModalOpen(true);
+  };
   const [isRoundSummaryOpen, setIsRoundSummaryOpen] = useState(false);
   const [isMatchSummaryOpen, setIsMatchSummaryOpen] = useState(false);
   const [isMidMatchSquadOpen, setIsMidMatchSquadOpen] = useState(false);
@@ -46,7 +52,7 @@ export const AppContent: React.FC = () => {
     <div className="min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-cricket-500 selection:text-white">
       {/* Top Navbar */}
       <Navbar
-        onOpenPinModal={() => setIsPinModalOpen(true)}
+        onOpenPinModal={handleOpenPinModal}
         isWakeLocked={isWakeLocked}
       />
 
@@ -64,7 +70,7 @@ export const AppContent: React.FC = () => {
               setIsSetupWizardOpen(false);
               setActiveTab('live');
             }}
-            onOpenPinModal={() => setIsPinModalOpen(true)}
+            onOpenPinModal={handleOpenPinModal}
           />
         ) : (
           <>
@@ -82,7 +88,7 @@ export const AppContent: React.FC = () => {
                   onOpenRoundSummary={() => setIsRoundSummaryOpen(true)}
                   onOpenMatchSummary={() => setIsMatchSummaryOpen(true)}
                   onStartNewMatch={() => setIsSetupWizardOpen(true)}
-                  onOpenPinModal={() => setIsPinModalOpen(true)}
+                  onOpenPinModal={handleOpenPinModal}
                 />
               )
             )}
@@ -94,20 +100,20 @@ export const AppContent: React.FC = () => {
             {activeTab === 'history' && (
               <MatchHistoryView
                 onSelectMatchSummary={() => setIsMatchSummaryOpen(true)}
-                onOpenPinModal={() => setIsPinModalOpen(true)}
+                onOpenPinModal={handleOpenPinModal}
               />
             )}
 
             {/* Players Tab */}
             {activeTab === 'players' && (
-              <PlayersManager onOpenPinModal={() => setIsPinModalOpen(true)} />
+              <PlayersManager onOpenPinModal={handleOpenPinModal} />
             )}
 
             {/* Admin / Setup Tab */}
             {activeTab === 'admin' && (
               <AdminSettingsView
                 onStartNewMatch={() => setIsSetupWizardOpen(true)}
-                onOpenPinModal={() => setIsPinModalOpen(true)}
+                onOpenPinModal={handleOpenPinModal}
               />
             )}
           </>
@@ -129,9 +135,17 @@ export const AppContent: React.FC = () => {
       {/* Admin PIN Unlock Keypad Modal */}
       <AdminPinModal
         isOpen={isPinModalOpen}
-        onClose={() => setIsPinModalOpen(false)}
+        onClose={() => {
+          setIsPinModalOpen(false);
+          adminCallbackRef.current = null;
+        }}
         onSuccess={() => {
-          setActiveTab('live');
+          setIsPinModalOpen(false);
+          if (adminCallbackRef.current) {
+            const cb = adminCallbackRef.current;
+            adminCallbackRef.current = null;
+            cb();
+          }
         }}
       />
 
