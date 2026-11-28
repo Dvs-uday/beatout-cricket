@@ -89,15 +89,29 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
   fetchActiveMatch: async () => {
     set({ isLoading: true, error: null });
     try {
-      // Find latest live or setup match, or most recent match
-      const { data: matchesData, error: matchErr } = await supabase
+      // Prioritize active (live or setup) match first
+      const { data: activeMatches, error: activeErr } = await supabase
         .from('matches')
         .select('*')
+        .in('status', ['live', 'setup'])
         .order('created_at', { ascending: false })
         .limit(1);
 
-      if (matchErr) throw matchErr;
-      const match = matchesData && matchesData.length > 0 ? matchesData[0] : null;
+      if (activeErr) throw activeErr;
+
+      let match = activeMatches && activeMatches.length > 0 ? activeMatches[0] : null;
+
+      // If no live/setup match, fetch latest completed match
+      if (!match) {
+        const { data: recentMatches, error: recentErr } = await supabase
+          .from('matches')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (recentErr) throw recentErr;
+        match = recentMatches && recentMatches.length > 0 ? recentMatches[0] : null;
+      }
 
       if (!match) {
         set({
@@ -170,8 +184,10 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
         ? formattedInnings.filter(inn => inn.round_id === currentRound.id) 
         : [];
 
-      // Currently active innings has ended_at = null
-      const currentInnings = formattedInnings.find(inn => inn.ended_at === null) || null;
+      // Currently active innings has ended_at = null (only if match is active)
+      const currentInnings = (match.status === 'completed')
+        ? null
+        : (formattedInnings.find(inn => inn.ended_at === null) || null);
 
       set({
         currentMatch: match,
@@ -422,6 +438,11 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
         p_pin: pin,
         p_match_id: currentMatch.id
       });
+      // Immediately set completed in local state so UI updates instantaneously
+      set((state) => ({
+        currentInnings: null,
+        currentMatch: state.currentMatch ? { ...state.currentMatch, status: 'completed' } : null
+      }));
       await get().fetchActiveMatch();
       return true;
     } catch (err: any) {

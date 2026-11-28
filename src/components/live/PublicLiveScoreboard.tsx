@@ -10,6 +10,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useMatchStore } from '../../store/useMatchStore';
+import { useAdminStore } from '../../store/useAdminStore';
 import { useTimer } from '../../hooks/useTimer';
 import { formatSurvivalTime, formatDate } from '../../lib/formatters';
 import { useToast } from '../layout/ToastContainer';
@@ -17,13 +18,18 @@ import { useToast } from '../layout/ToastContainer';
 interface PublicLiveScoreboardProps {
   onOpenRoundSummary: () => void;
   onOpenMatchSummary: () => void;
+  onStartNewMatch?: () => void;
+  onOpenPinModal?: () => void;
 }
 
 export const PublicLiveScoreboard: React.FC<PublicLiveScoreboardProps> = ({
   onOpenRoundSummary,
   onOpenMatchSummary,
+  onStartNewMatch,
+  onOpenPinModal,
 }) => {
   const { currentMatch, currentRound, matchPlayers, currentInnings, roundInnings, matchInnings } = useMatchStore();
+  const { isAdmin } = useAdminStore();
   const { showToast } = useToast();
 
   const isLive = currentMatch?.status === 'live';
@@ -80,7 +86,7 @@ export const PublicLiveScoreboard: React.FC<PublicLiveScoreboardProps> = ({
   }
 
   return (
-    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-content-nav select-none">
+    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-36 select-none">
       {/* MATCH TITLE & LIVE BADGE */}
       <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-4">
         <div>
@@ -113,8 +119,47 @@ export const PublicLiveScoreboard: React.FC<PublicLiveScoreboardProps> = ({
         </button>
       </div>
 
-      {/* CURRENT BATSMAN LIVE CREASE CARD */}
-      {currentInnings ? (
+      {/* MATCH COMPLETED CARD OR CURRENT BATSMAN LIVE CREASE CARD */}
+      {currentMatch.status === 'completed' ? (
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-cricket-950/60 border-2 border-cricket-500/80 rounded-3xl p-5 text-center shadow-xl">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-cricket-500/20 border border-cricket-400/40 flex items-center justify-center text-3xl mb-2.5 shadow-md">
+            🏆
+          </div>
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-cricket-500/20 text-cricket-400 border border-cricket-500/30 mb-1.5">
+            Match Concluded
+          </span>
+          <h2 className="text-xl font-black text-white">
+            Final Result & Scorecard Ready
+          </h2>
+          <p className="text-xs text-slate-300 mt-1 max-w-xs mx-auto">
+            All rounds are finished. View the champion batsman, top wicket-taker, and complete player survival times.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 mt-4">
+            <button
+              onClick={onOpenMatchSummary}
+              className="flex-1 min-h-[48px] rounded-xl bg-cricket-600 hover:bg-cricket-500 text-white font-black text-xs shadow-lg shadow-cricket-900/40 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>View Match Summary</span>
+            </button>
+            {isAdmin && onStartNewMatch ? (
+              <button
+                onClick={onStartNewMatch}
+                className="flex-1 min-h-[48px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+              >
+                <span>Start New Match</span>
+              </button>
+            ) : onOpenPinModal ? (
+              <button
+                onClick={onOpenPinModal}
+                className="flex-1 min-h-[48px] rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+              >
+                <span>Admin Login</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : currentInnings ? (
         <div className="bg-slate-900 border-2 border-cricket-500 rounded-3xl p-5 shadow-2xl relative overflow-hidden">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

@@ -75,11 +75,14 @@ export const AppContent: React.FC = () => {
                   onOpenRoundSummary={() => setIsRoundSummaryOpen(true)}
                   onOpenMatchSummary={() => setIsMatchSummaryOpen(true)}
                   onOpenMidMatchSquad={() => setIsMidMatchSquadOpen(true)}
+                  onStartNewMatch={() => setIsSetupWizardOpen(true)}
                 />
               ) : (
                 <PublicLiveScoreboard
                   onOpenRoundSummary={() => setIsRoundSummaryOpen(true)}
                   onOpenMatchSummary={() => setIsMatchSummaryOpen(true)}
+                  onStartNewMatch={() => setIsSetupWizardOpen(true)}
+                  onOpenPinModal={() => setIsPinModalOpen(true)}
                 />
               )
             )}

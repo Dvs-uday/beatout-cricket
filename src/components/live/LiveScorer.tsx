@@ -16,7 +16,8 @@ import {
   ArrowDown,
   ArrowUpDown,
   ShieldAlert,
-  Users
+  Users,
+  Trophy
 } from 'lucide-react';
 import { useMatchStore } from '../../store/useMatchStore';
 import { useTimer } from '../../hooks/useTimer';
@@ -25,24 +26,29 @@ import { useToast } from '../layout/ToastContainer';
 import { OutModal } from './OutModal';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { DismissalType } from '../../types';
+import { formatDate, formatSurvivalTime } from '../../lib/formatters';
 
 interface LiveScorerProps {
   onOpenRoundSummary: () => void;
   onOpenMatchSummary: () => void;
   onOpenMidMatchSquad: () => void;
+  onStartNewMatch?: () => void;
 }
 
 export const LiveScorer: React.FC<LiveScorerProps> = ({
   onOpenRoundSummary,
   onOpenMatchSummary,
   onOpenMidMatchSquad,
+  onStartNewMatch,
 }) => {
   const {
     currentMatch,
+    rounds,
     currentRound,
     matchPlayers,
     currentInnings,
     roundInnings,
+    matchInnings,
     startInnings,
     pauseInnings,
     resumeInnings,
@@ -246,8 +252,99 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
     );
   }
 
+  // MATCH CONCLUDED VIEW FOR SCORER / ADMIN
+  if (currentMatch.status === 'completed') {
+    return (
+      <div className="max-w-md mx-auto px-3 xs:px-4 py-4 space-y-4 pb-36 select-none">
+        {/* MATCH CONCLUDED HERO CARD */}
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-cricket-950/60 border-2 border-cricket-500/80 rounded-3xl p-6 text-center shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="w-16 h-16 mx-auto rounded-3xl bg-cricket-500/20 border-2 border-cricket-400/40 flex items-center justify-center text-3xl mb-3 shadow-xl">
+            🏆
+          </div>
+          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-cricket-500/20 text-cricket-400 border border-cricket-500/30 mb-2">
+            Match Concluded
+          </span>
+          <h2 className="text-2xl font-black text-white tracking-tight">
+            {currentMatch.title || 'Casual Cricket Match'}
+          </h2>
+          <p className="text-xs text-slate-300 mt-1">
+            Completed on {formatDate(currentMatch.match_date)} • {rounds.length} {rounds.length === 1 ? 'Round' : 'Rounds'} played
+          </p>
+
+          <div className="grid grid-cols-2 gap-3 mt-6">
+            <button
+              onClick={onOpenMatchSummary}
+              className="min-h-[50px] rounded-2xl bg-cricket-600 hover:bg-cricket-500 text-white font-black text-xs shadow-lg shadow-cricket-900/50 active:scale-95 transition-all flex items-center justify-center gap-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Full Summary</span>
+            </button>
+            <button
+              onClick={onStartNewMatch}
+              className="min-h-[50px] rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+            >
+              <PlusCircle className="w-4 h-4 text-cricket-400" />
+              <span>Start New Match</span>
+            </button>
+          </div>
+        </div>
+
+        {/* QUICK STATS & HIGHLIGHTS */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Match Overview
+            </span>
+            <span className="text-xs text-cricket-400 font-bold font-mono">
+              {matchInnings.length} Dismissals
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/40">
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Rounds</div>
+              <div className="text-base font-black text-white font-mono mt-0.5">{rounds.length}</div>
+            </div>
+            <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/40">
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Players</div>
+              <div className="text-base font-black text-cricket-400 font-mono mt-0.5">{presentPlayers.length}</div>
+            </div>
+            <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/40">
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Wickets</div>
+              <div className="text-base font-black text-red-400 font-mono mt-0.5">{matchInnings.length}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* RECENT OUTS SUMMARY */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Dismissals Log
+            </span>
+            <button
+              onClick={onOpenMatchSummary}
+              className="text-xs text-cricket-400 hover:underline font-bold"
+            >
+              See All
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {matchInnings.slice(-5).reverse().map(inn => (
+              <div key={inn.id} className="flex items-center justify-between p-2 rounded-xl bg-slate-800/40 text-xs">
+                <span className="font-semibold text-slate-200 truncate">{inn.batsman_name}</span>
+                <span className="font-mono text-cricket-400 font-bold">
+                  {inn.duration_seconds !== null ? formatSurvivalTime(inn.duration_seconds) : 'Done'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-content-nav select-none">
+    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-36 select-none">
       {/* Top Banner: Round Info & Quick Actions */}
       <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5">
         <div>
@@ -262,7 +359,18 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 xs:gap-2">
+          {/* Quick Finish Match Header Action */}
+          <button
+            onClick={() => setConfirmEndMatchOpen(true)}
+            disabled={isProcessing}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-red-950/70 hover:bg-red-900/80 text-red-300 border border-red-800/60 text-xs font-semibold active:scale-95 transition-all"
+            title="Finish & finalize match"
+          >
+            <Flag className="w-3.5 h-3.5 text-red-400" />
+            <span className="hidden xs:inline">Finish</span>
+          </button>
+
           {/* Mid-Match Squad edit */}
           <button
             onClick={onOpenMidMatchSquad}
@@ -276,7 +384,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
           <button
             onClick={() => setConfirmUndoOpen(true)}
             disabled={isProcessing}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold active:scale-95 transition-all"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold active:scale-95 transition-all"
             title="Undo last action"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -578,19 +686,42 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
         </div>
       </div>
 
-      {/* BOTTOM ACTION BAR */}
-      <div className="flex items-center justify-between pt-2">
+      {/* MATCH & ROUND CONTROLS (ELEVATED TO PREVENT BOTTOM NAV HOVER OVERLAP) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 mt-4 mb-2 shadow-lg">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            Match Controls
+          </span>
+          <span className="text-[11px] text-slate-400">Scorer Actions</span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenRoundSummary}
+            className="min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 text-cricket-300 font-bold text-xs border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+          >
+            <Trophy className="w-4 h-4 text-amber-400" />
+            <span>Round Rankings</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmEndRoundOpen(true)}
+            disabled={isProcessing}
+            className="min-h-[46px] rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-slate-700 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+          >
+            <span>End Round Early</span>
+          </button>
+        </div>
+
         <button
-          onClick={onOpenRoundSummary}
-          className="text-xs text-cricket-400 hover:text-cricket-300 font-bold underline"
-        >
-          View Round Rankings
-        </button>
-        <button
+          type="button"
           onClick={() => setConfirmEndMatchOpen(true)}
-          className="text-xs text-red-400 hover:text-red-300 font-bold"
+          disabled={isProcessing}
+          className="w-full min-h-[48px] rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800/80 font-bold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
         >
-          Finish Match
+          <Flag className="w-4 h-4 text-red-400" />
+          <span>Finish & Complete Match</span>
         </button>
       </div>
 
