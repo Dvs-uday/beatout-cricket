@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#14532d" />
+    </linearGradient>
+    <linearGradient id="ball" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#991b1b" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded rect -->
+  <rect width="512" height="512" rx="128" fill="url(#bg)"/>
+
+  <!-- Stopwatch Outer Ring -->
+  <circle cx="256" cy="270" r="160" fill="none" stroke="url(#ring)" stroke-width="24" stroke-dasharray="750 250" stroke-linecap="round"/>
+  
+  <!-- Stopwatch Top Button -->
+  <rect x="232" y="55" width="48" height="35" rx="8" fill="#22c55e" />
+  <rect x="246" y="90" width="20" height="25" fill="#22c55e" />
+
+  <!-- Cricket Wickets (3 Stumps & 2 Bails) -->
+  <g transform="translate(186, 170)">
+    <!-- Bails -->
+    <rect x="10" y="0" width="55" height="10" rx="4" fill="#facc15"/>
+    <rect x="75" y="0" width="55" height="10" rx="4" fill="#facc15"/>
+    
+    <!-- 3 Stumps -->
+    <rect x="18" y="10" width="16" height="135" rx="6" fill="#fef08a"/>
+    <rect x="62" y="10" width="16" height="135" rx="6" fill="#fef08a"/>
+    <rect x="106" y="10" width="16" height="135" rx="6" fill="#fef08a"/>
+  </g>
+
+  <!-- Red Cricket Ball in Motion -->
+  <circle cx="340" cy="230" r="42" fill="url(#ball)"/>
+  <!-- Ball Seam -->
+  <path d="M 315 205 Q 340 230 365 255" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="4 3"/>
+
+  <!-- Speed Swoosh -->
+  <path d="M 280 190 Q 305 210 325 218" fill="none" stroke="#fca5a5" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <path d="M 290 235 Q 310 240 325 242" fill="none" stroke="#fca5a5" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- "BEATOUT" Brand Text -->
+  <text x="256" y="445" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="4">BEATOUT</text>
+  <text x="256" y="480" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#4ade80" text-anchor="middle" letter-spacing="3">ONE-MISS-OUT</text>
+</svg>
