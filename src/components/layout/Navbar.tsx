@@ -93,19 +93,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPinModal, isWakeLocked }) 
           <button
             onClick={logout}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cricket-600/20 text-cricket-400 border border-cricket-500/30 hover:bg-cricket-600/30 text-xs font-semibold active:scale-95 transition-all"
-            title="Admin Scorer unlocked. Tap to lock."
+            title="Admin signed in. Tap to sign out."
           >
             <Unlock className="w-3.5 h-3.5 text-cricket-400" />
-            <span>Scorer</span>
+            <span>Admin</span>
           </button>
         ) : (
           <button
             onClick={onOpenPinModal}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 text-xs font-medium active:scale-95 transition-all"
-            title="Viewer mode. Tap to unlock Scorer mode with PIN."
+            title="Tap to sign in as admin."
           >
             <Lock className="w-3.5 h-3.5 text-slate-400" />
-            <span className="hidden xs:inline">Unlock</span>
+            <span className="hidden xs:inline">Admin Login</span>
           </button>
         )}
       </div>

@@ -135,70 +135,64 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
               onClick={logout}
               className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-red-400 border border-slate-700 text-xs font-bold active:scale-95 transition-all"
             >
-              Lock Session
+              Sign Out
             </button>
           ) : (
             <button
               onClick={onOpenPinModal}
               className="px-3 py-1.5 rounded-xl bg-cricket-600 hover:bg-cricket-500 text-white text-xs font-bold active:scale-95 transition-all"
             >
-              Enter PIN
+              Admin Login
             </button>
           )}
         </div>
 
         <p className="text-[11px] text-slate-400">
           {isAdmin 
-            ? 'You have full scoring rights. Keep your device unlocked during play.'
-            : 'Enter the Admin PIN to unlock live scoring controls.'}
+            ? 'You are signed in as Admin. Scoring and match controls are unlocked.'
+            : 'Sign in as admin to unlock live scoring and match controls.'}
         </p>
       </div>
 
-      {/* CHANGE PIN (ADMIN ONLY) */}
+      {/* CHANGE PASSWORD (ADMIN ONLY) */}
       {isAdmin && (
         <form onSubmit={handleChangePin} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
           <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-            Change Admin PIN
+            Change Admin Password
           </h3>
 
           <div>
-            <label className="text-[11px] text-slate-400 block mb-1">Current PIN</label>
+            <label className="text-[11px] text-slate-400 block mb-1">Current Password</label>
             <input
               type="password"
-              inputMode="numeric"
-              maxLength={8}
               value={oldPin}
               onChange={e => setOldPin(e.target.value)}
-              placeholder="Enter current PIN..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cricket-500"
+              placeholder="Enter current password..."
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cricket-500 font-mono"
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] text-slate-400 block mb-1">New PIN</label>
+              <label className="text-[11px] text-slate-400 block mb-1">New Password</label>
               <input
                 type="password"
-                inputMode="numeric"
-                maxLength={8}
                 value={newPin}
                 onChange={e => setNewPin(e.target.value)}
-                placeholder="4-8 digits"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cricket-500"
+                placeholder="New password..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cricket-500 font-mono"
                 required
               />
             </div>
             <div>
-              <label className="text-[11px] text-slate-400 block mb-1">Confirm PIN</label>
+              <label className="text-[11px] text-slate-400 block mb-1">Confirm Password</label>
               <input
                 type="password"
-                inputMode="numeric"
-                maxLength={8}
                 value={confirmPin}
                 onChange={e => setConfirmPin(e.target.value)}
-                placeholder="Re-enter"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cricket-500"
+                placeholder="Re-enter..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cricket-500 font-mono"
                 required
               />
             </div>
@@ -209,7 +203,7 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
             disabled={isChangingPin || !oldPin || !newPin}
             className="w-full py-2.5 rounded-xl bg-cricket-600 hover:bg-cricket-500 disabled:bg-slate-800 text-white font-bold text-xs active:scale-95 transition-all shadow-md"
           >
-            {isChangingPin ? 'Updating PIN...' : 'Update Admin PIN'}
+            {isChangingPin ? 'Updating Password...' : 'Update Admin Password'}
           </button>
         </form>
       )}
@@ -254,10 +248,6 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
         <div className="flex items-center justify-between">
           <span className="font-bold text-slate-300">PWA Status:</span>
           <span className="text-cricket-400 font-bold font-mono text-[11px]">Installable & Offline Shell Ready</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="font-bold text-slate-300">Current Admin PIN:</span>
-          <span className="font-mono text-cricket-400 font-bold">9099</span>
         </div>
       </div>
 

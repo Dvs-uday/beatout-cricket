@@ -3,10 +3,11 @@ import { callRpc } from '../lib/supabase';
 
 interface AdminState {
   pin: string | null;
+  username: string | null;
   isAdmin: boolean;
   isLoading: boolean;
   error: string | null;
-  login: (pin: string) => Promise<boolean>;
+  login: (usernameOrPassword: string, password?: string) => Promise<boolean>;
   logout: () => void;
   changePin: (oldPin: string, newPin: string) => Promise<{ success: boolean; error?: string }>;
   clearError: () => void;
@@ -16,16 +17,31 @@ const STORAGE_KEY = 'beatout_admin_pin';
 
 export const useAdminStore = create<AdminState>((set, get) => ({
   pin: typeof window !== 'undefined' ? sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY) : null,
+  username: typeof window !== 'undefined' && (sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY)) ? 'admin' : null,
   isAdmin: typeof window !== 'undefined' ? Boolean(sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY)) : false,
   isLoading: false,
   error: null,
 
-  login: async (pin: string) => {
+  login: async (usernameOrPassword: string, password?: string) => {
     set({ isLoading: true, error: null });
-    const cleanPin = pin.trim();
+
+    let user = 'admin';
+    let pass = usernameOrPassword;
+
+    if (password !== undefined) {
+      user = usernameOrPassword.trim().toLowerCase();
+      pass = password;
+    }
+
+    if (user !== 'admin') {
+      set({ isLoading: false, error: 'Invalid username. Only "admin" is authorized.' });
+      return false;
+    }
+
+    const cleanPass = pass.trim();
 
     try {
-      const { data, error } = await callRpc<boolean>('verify_admin_pin', { p_pin: cleanPin });
+      const { data, error } = await callRpc<boolean>('verify_admin_pin', { p_pin: cleanPass });
       
       if (error) {
         set({ isLoading: false, error: error.message });
@@ -33,16 +49,16 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       }
 
       if (data === true) {
-        sessionStorage.setItem(STORAGE_KEY, cleanPin);
-        localStorage.setItem(STORAGE_KEY, cleanPin);
-        set({ pin: cleanPin, isAdmin: true, isLoading: false, error: null });
+        sessionStorage.setItem(STORAGE_KEY, cleanPass);
+        localStorage.setItem(STORAGE_KEY, cleanPass);
+        set({ pin: cleanPass, username: 'admin', isAdmin: true, isLoading: false, error: null });
         return true;
       } else {
-        set({ isLoading: false, error: 'Incorrect Admin PIN. Please try again.' });
+        set({ isLoading: false, error: 'Incorrect password. Please try again.' });
         return false;
       }
     } catch (err: any) {
-      set({ isLoading: false, error: err.message || 'Failed to verify PIN' });
+      set({ isLoading: false, error: err.message || 'Failed to verify password' });
       return false;
     }
   },
@@ -50,7 +66,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   logout: () => {
     sessionStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(STORAGE_KEY);
-    set({ pin: null, isAdmin: false, error: null });
+    set({ pin: null, username: null, isAdmin: false, error: null });
   },
 
   changePin: async (oldPin: string, newPin: string) => {
