@@ -43,7 +43,7 @@ export const AppContent: React.FC = () => {
   const isMatchLive = currentMatch?.status === 'live';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-cricket-500 selection:text-white">
+    <div className="min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-cricket-500 selection:text-white">
       {/* Top Navbar */}
       <Navbar
         onOpenPinModal={() => setIsPinModalOpen(true)}

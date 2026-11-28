@@ -177,7 +177,7 @@ export const MatchSummaryView: React.FC<MatchSummaryViewProps> = ({
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-3 space-y-4 pb-24 select-none">
+    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-4 pb-content-nav select-none">
       {/* Top Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">

@@ -247,7 +247,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-3 space-y-3 pb-24 select-none">
+    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-content-nav select-none">
       {/* Top Banner: Round Info & Quick Actions */}
       <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5">
         <div>
@@ -348,13 +348,13 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
           </h2>
 
           {/* BIG RUNNING TIMER (Outdoor High-Contrast) */}
-          <div className="my-4 py-4 px-3 bg-slate-950 rounded-2xl border border-slate-800 text-center shadow-inner">
-            <div className={`font-mono text-5xl sm:text-6xl font-black tracking-tight ${
+          <div className="my-3 xs:my-4 py-3 xs:py-4 px-2 xs:px-3 bg-slate-950 rounded-2xl border border-slate-800 text-center shadow-inner">
+            <div className={`font-mono text-4xl xs:text-5xl sm:text-6xl font-black tracking-tight ${
               currentInnings.paused_at ? 'text-amber-400 opacity-80' : 'text-white'
             }`}>
               {timer.formatted}
             </div>
-            <p className="text-[11px] text-slate-400 font-medium mt-1">
+            <p className="text-[10px] xs:text-[11px] text-slate-400 font-medium mt-1">
               {currentInnings.paused_at ? 'Time paused (hunting ball / break)' : 'Crease Survival Time'}
             </p>
           </div>

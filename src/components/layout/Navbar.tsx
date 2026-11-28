@@ -25,29 +25,29 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenPinModal, isWakeLocked }) 
   const isLive = currentMatch?.status === 'live';
 
   return (
-    <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5 flex items-center justify-between select-none">
+    <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 xs:px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between select-none">
       {/* Brand & Live status */}
-      <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cricket-500 to-cricket-700 flex items-center justify-center shadow-lg shadow-cricket-900/40 text-white font-black text-lg">
+      <div className="flex items-center gap-2 xs:gap-2.5 min-w-0 pr-2">
+        <div className="w-8 h-8 xs:w-9 xs:h-9 rounded-xl bg-gradient-to-br from-cricket-500 to-cricket-700 flex items-center justify-center shadow-lg shadow-cricket-900/40 text-white font-black text-base xs:text-lg shrink-0">
           🏏
         </div>
-        <div>
+        <div className="truncate">
           <div className="flex items-center gap-1.5">
-            <span className="font-extrabold tracking-tight text-white text-base">BeatOut</span>
+            <span className="font-extrabold tracking-tight text-white text-sm xs:text-base">BeatOut</span>
             {isLive && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] xs:text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                 LIVE
               </span>
             )}
             {isWakeLocked && (
               <span 
-                className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" 
+                className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] shrink-0" 
                 title="Screen Wake Lock is active"
               />
             )}
           </div>
-          <p className="text-[11px] text-slate-400 leading-none">
+          <p className="text-[10px] xs:text-[11px] text-slate-400 leading-none truncate">
             {currentMatch?.title || 'Casual Cricket Scorer'}
           </p>
         </div>
