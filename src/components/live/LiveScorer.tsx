@@ -12,6 +12,9 @@ import {
   PlusCircle, 
   Sparkles,
   ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
   ShieldAlert,
   Users
 } from 'lucide-react';
@@ -45,6 +48,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
     resumeInnings,
     recordOut,
     skipBatsman,
+    swapBattingOrder,
     undoLastAction,
     endRound,
     startNextRound,
@@ -62,6 +66,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
   const [confirmEndRoundOpen, setConfirmEndRoundOpen] = useState(false);
   const [confirmEndMatchOpen, setConfirmEndMatchOpen] = useState(false);
   const [confirmSkipOpen, setConfirmSkipOpen] = useState(false);
+  const [swapModalOpen, setSwapModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Present players sorted by batting order
@@ -91,6 +96,13 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
     return presentPlayers.find(p => !battedPlayerIds.has(p.player_id)) || null;
   }, [presentPlayers, battedPlayerIds, currentInnings]);
 
+  // Waiting batsmen (present players who haven't batted yet and are not currently batting)
+  const waitingBatsmen = useMemo(() => {
+    return presentPlayers.filter(
+      p => (!currentInnings || p.player_id !== currentInnings.batsman_id) && !battedPlayerIds.has(p.player_id)
+    );
+  }, [presentPlayers, currentInnings, battedPlayerIds]);
+
   // Is this round complete? (All present players have batted and no active innings)
   const isRoundFinished = useMemo(() => {
     if (currentInnings) return false;
@@ -114,6 +126,20 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
   });
 
   // Action handlers
+  const handleSwapOrder = async (playerId1: string, playerId2: string) => {
+    if (isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const ok = await swapBattingOrder(playerId1, playerId2);
+      if (ok) {
+        showToast('Batting order position swapped!', 'success');
+        setSwapModalOpen(false);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handleStartInnings = async (batsmanId: string) => {
     if (isProcessing) return;
     setIsProcessing(true);
@@ -384,15 +410,27 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
             Batting order #{nextBatsman.batting_order}
           </p>
 
-          <div className="grid grid-cols-3 gap-2.5 mt-5">
+          <div className="grid grid-cols-4 gap-2 mt-5">
+            {/* SWAP Batsman Position Button */}
+            <button
+              type="button"
+              onClick={() => setSwapModalOpen(true)}
+              disabled={isProcessing || waitingBatsmen.length < 2}
+              className="min-h-[54px] rounded-2xl bg-slate-800 hover:bg-slate-700 text-cricket-400 text-xs font-bold border border-slate-700 active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5"
+              title="Swap position with another waiting batsman"
+            >
+              <ArrowUpDown className="w-4 h-4" />
+              <span>Swap</span>
+            </button>
+
             {/* SKIP Batsman */}
             <button
               type="button"
               onClick={() => setConfirmSkipOpen(true)}
               disabled={isProcessing}
-              className="min-h-[54px] rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 active:scale-95 transition-all flex flex-col items-center justify-center"
+              className="min-h-[54px] rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5"
             >
-              <span>Skip / End</span>
+              <span>Skip</span>
             </button>
 
             {/* START BATSMAN BUTTON */}
@@ -498,7 +536,40 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
                       {timer.formatted}
                     </span>
                   ) : (
-                    <span className="text-slate-400">Waiting</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-slate-400 mr-1">Waiting</span>
+                      {(() => {
+                        const waitIdx = waitingBatsmen.findIndex(w => w.player_id === p.player_id);
+                        return (
+                          <div className="flex items-center gap-0.5">
+                            <button
+                              onClick={() => {
+                                if (waitIdx > 0) {
+                                  handleSwapOrder(p.player_id, waitingBatsmen[waitIdx - 1].player_id);
+                                }
+                              }}
+                              disabled={waitIdx <= 0 || isProcessing}
+                              className="p-1 text-slate-400 hover:text-white disabled:opacity-20 active:scale-90 rounded hover:bg-slate-700"
+                              title="Move up in batting order"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (waitIdx >= 0 && waitIdx < waitingBatsmen.length - 1) {
+                                  handleSwapOrder(p.player_id, waitingBatsmen[waitIdx + 1].player_id);
+                                }
+                              }}
+                              disabled={waitIdx < 0 || waitIdx >= waitingBatsmen.length - 1 || isProcessing}
+                              className="p-1 text-slate-400 hover:text-white disabled:opacity-20 active:scale-90 rounded hover:bg-slate-700"
+                              title="Move down in batting order"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })()}
+                    </div>
                   )}
                 </div>
               </div>
@@ -574,6 +645,55 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
         onConfirm={handleEndMatch}
         onCancel={() => setConfirmEndMatchOpen(false)}
       />
+
+      {/* SWAP NEXT BATSMAN MODAL */}
+      {swapModalOpen && nextBatsman && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div 
+            className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl flex flex-col"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <h3 className="text-sm font-bold text-white">Swap Next Batsman</h3>
+                <p className="text-[11px] text-slate-400">
+                  Swap <b className="text-cricket-400">{nextBatsman.player_name}</b> with:
+                </p>
+              </div>
+              <button
+                onClick={() => setSwapModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="py-3 space-y-1.5 max-h-60 overflow-y-auto">
+              {waitingBatsmen
+                .filter(w => w.player_id !== nextBatsman.player_id)
+                .map(target => (
+                  <button
+                    key={target.player_id}
+                    onClick={() => handleSwapOrder(nextBatsman.player_id, target.player_id)}
+                    className="w-full p-2.5 rounded-xl bg-slate-800/80 hover:bg-cricket-600 hover:text-white text-left text-xs font-semibold text-slate-200 transition-all active:scale-98 flex items-center justify-between group"
+                  >
+                    <span>{target.player_name}</span>
+                    <span className="font-mono text-[10px] text-slate-400 group-hover:text-white">
+                      Order #{target.batting_order}
+                    </span>
+                  </button>
+                ))}
+            </div>
+
+            <button
+              onClick={() => setSwapModalOpen(false)}
+              className="mt-2 w-full py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

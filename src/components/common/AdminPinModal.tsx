@@ -130,7 +130,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
         </div>
 
         <p className="text-[11px] text-slate-500 mt-3">
-          Default seed PIN is <span className="font-mono text-slate-400">1234</span> (change in Admin Settings)
+          Admin PIN is <span className="font-mono text-slate-400">9099</span> (change in Admin Settings)
         </p>
       </div>
     </div>

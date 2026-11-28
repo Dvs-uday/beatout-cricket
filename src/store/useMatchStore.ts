@@ -43,6 +43,9 @@ interface MatchStoreState {
   startNextRound: () => Promise<boolean>;
   endMatch: () => Promise<boolean>;
   addLatePlayer: (playerId: string) => Promise<boolean>;
+  createAndAddMatchPlayer: (name: string) => Promise<boolean>;
+  swapBattingOrder: (playerId1: string, playerId2: string) => Promise<boolean>;
+  resetAllData: () => Promise<boolean>;
   setPlayerPresence: (playerId: string, isPresent: boolean) => Promise<boolean>;
   updateBattingOrder: (playerOrders: { player_id: string; batting_order: number }[]) => Promise<boolean>;
   
@@ -438,6 +441,63 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
         p_match_id: currentMatch.id,
         p_player_id: playerId
       });
+      await get().fetchActiveMatch();
+      return true;
+    } catch (err: any) {
+      set({ error: err.message });
+      return false;
+    }
+  },
+
+  createAndAddMatchPlayer: async (name: string) => {
+    const pin = useAdminStore.getState().pin;
+    const { currentMatch } = get();
+    if (!pin || !currentMatch) return false;
+
+    try {
+      await offlineQueue.enqueueAction('create_and_add_match_player', {
+        p_pin: pin,
+        p_match_id: currentMatch.id,
+        p_player_name: name.trim()
+      });
+      await get().fetchPlayers();
+      await get().fetchActiveMatch();
+      return true;
+    } catch (err: any) {
+      set({ error: err.message });
+      return false;
+    }
+  },
+
+  swapBattingOrder: async (playerId1: string, playerId2: string) => {
+    const pin = useAdminStore.getState().pin;
+    const { currentMatch } = get();
+    if (!pin || !currentMatch) return false;
+
+    try {
+      await offlineQueue.enqueueAction('swap_batting_order', {
+        p_pin: pin,
+        p_match_id: currentMatch.id,
+        p_player_id_1: playerId1,
+        p_player_id_2: playerId2
+      });
+      await get().fetchActiveMatch();
+      return true;
+    } catch (err: any) {
+      set({ error: err.message });
+      return false;
+    }
+  },
+
+  resetAllData: async () => {
+    const pin = useAdminStore.getState().pin;
+    if (!pin) return false;
+
+    try {
+      await offlineQueue.enqueueAction('reset_all_data', {
+        p_pin: pin
+      });
+      await get().fetchPlayers();
       await get().fetchActiveMatch();
       return true;
     } catch (err: any) {

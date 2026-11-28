@@ -16,6 +16,7 @@ import { useMatchStore } from '../../store/useMatchStore';
 import { useToast } from '../layout/ToastContainer';
 import { isConfigured, supabase } from '../../lib/supabase';
 import { exportToCSV } from '../../lib/formatters';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 
 interface AdminSettingsViewProps {
   onStartNewMatch: () => void;
@@ -27,13 +28,28 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
   onOpenPinModal,
 }) => {
   const { isAdmin, pin, logout, changePin } = useAdminStore();
-  const { players } = useMatchStore();
+  const { players, resetAllData } = useMatchStore();
   const { showToast } = useToast();
 
   const [oldPin, setOldPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [isChangingPin, setIsChangingPin] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+
+  const handleResetData = async () => {
+    setConfirmResetOpen(false);
+    setIsResetting(true);
+    try {
+      const ok = await resetAllData();
+      if (ok) {
+        showToast('All matches and players cleared successfully!', 'info');
+      }
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   const handleChangePin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,13 +214,13 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
         </form>
       )}
 
-      {/* EXPORT DATA */}
+      {/* EXPORT DATA & RESET */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
         <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-          Backup & Data Export
+          Backup & Data Management
         </h3>
         <p className="text-[11px] text-slate-400">
-          Download CSV files containing all players and match records for safekeeping.
+          Download CSV files or clear data for a fresh season.
         </p>
 
         <button
@@ -214,6 +230,17 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
           <Download className="w-3.5 h-3.5 text-cricket-400" />
           <span>Export All Players (CSV)</span>
         </button>
+
+        {isAdmin && (
+          <button
+            onClick={() => setConfirmResetOpen(true)}
+            disabled={isResetting}
+            className="w-full py-2.5 px-3 rounded-xl bg-red-950/60 hover:bg-red-900/60 text-red-300 border border-red-800/40 text-xs font-bold active:scale-95 transition-all flex items-center justify-center gap-2"
+          >
+            <Trash2 className="w-3.5 h-3.5 text-red-400" />
+            <span>Reset / Wipe All Matches & Players</span>
+          </button>
+        )}
       </div>
 
       {/* DATABASE & SYSTEM STATUS */}
@@ -229,10 +256,20 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
           <span className="text-cricket-400 font-bold font-mono text-[11px]">Installable & Offline Shell Ready</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="font-bold text-slate-300">Default Seed PIN:</span>
-          <span className="font-mono text-slate-300">1234</span>
+          <span className="font-bold text-slate-300">Current Admin PIN:</span>
+          <span className="font-mono text-cricket-400 font-bold">9099</span>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmResetOpen}
+        title="Wipe All Matches & Players"
+        message="Are you sure you want to delete all matches, innings, and player rosters? This cannot be undone."
+        confirmLabel="Wipe Everything"
+        isDestructive={true}
+        onConfirm={handleResetData}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 };

@@ -12,10 +12,10 @@ export const MidMatchSquadManager: React.FC<MidMatchSquadManagerProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { players, matchPlayers, addLatePlayer, setPlayerPresence } = useMatchStore();
+  const { players, matchPlayers, addLatePlayer, createAndAddMatchPlayer, setPlayerPresence } = useMatchStore();
   const { showToast } = useToast();
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [newPlayerName, setNewPlayerName] = useState('');
   const [selectedLatePlayerId, setSelectedLatePlayerId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -30,6 +30,23 @@ export const MidMatchSquadManager: React.FC<MidMatchSquadManagerProps> = ({
   }, [players, squadPlayerIds]);
 
   if (!isOpen) return null;
+
+  const handleCreateAndAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newPlayerName.trim();
+    if (!clean || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      const ok = await createAndAddMatchPlayer(clean);
+      if (ok) {
+        showToast(`${clean} created & added to match at end of batting order!`, 'success');
+        setNewPlayerName('');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleAddLate = async () => {
     if (!selectedLatePlayerId || isSubmitting) return;
@@ -78,7 +95,34 @@ export const MidMatchSquadManager: React.FC<MidMatchSquadManagerProps> = ({
         </div>
 
         <div className="overflow-y-auto flex-1 pr-1 space-y-4 py-3">
-          {/* Add Late Arriving Player Section */}
+          {/* Create Brand-New Player on the Fly */}
+          <form onSubmit={handleCreateAndAdd} className="bg-slate-950/80 border border-cricket-500/40 rounded-2xl p-3.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-cricket-400 uppercase tracking-wider block">
+                Create & Add New Player
+              </label>
+              <span className="text-[10px] text-slate-400">Someone new arrived</span>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Enter new player name..."
+                value={newPlayerName}
+                onChange={e => setNewPlayerName(e.target.value)}
+                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cricket-500"
+              />
+              <button
+                type="submit"
+                disabled={!newPlayerName.trim() || isSubmitting}
+                className="px-3.5 py-2 bg-cricket-600 hover:bg-cricket-500 disabled:bg-slate-800 text-white rounded-xl text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5 shrink-0"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Add to Match</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Add Existing Pool Player Section */}
           {availableLatePlayers.length > 0 && (
             <div className="bg-slate-950/80 border border-cricket-500/30 rounded-2xl p-3.5 space-y-2.5">
               <label className="text-xs font-bold text-cricket-400 uppercase tracking-wider block">

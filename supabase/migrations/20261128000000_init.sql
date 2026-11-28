@@ -1183,3 +1183,94 @@ EXCEPTION WHEN OTHERS THEN
     RAISE NOTICE 'Realtime publication setup note: %', SQLERRM;
 END;
 $$;
+
+
+-- Reset all data function
+CREATE OR REPLACE FUNCTION reset_all_data(p_pin TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    PERFORM check_admin_pin(p_pin);
+    DELETE FROM matches;
+    DELETE FROM players;
+    DELETE FROM undo_history;
+    INSERT INTO audit_logs (action, details)
+    VALUES ('RESET_ALL_DATA', jsonb_build_object('timestamp', NOW()));
+    RETURN TRUE;
+END;
+$$;
+
+-- Create and add match player directly mid-match
+CREATE OR REPLACE FUNCTION create_and_add_match_player(
+    p_pin TEXT,
+    p_match_id UUID,
+    p_player_name TEXT
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    v_player_id UUID;
+    v_max_order INT;
+    v_clean_name TEXT;
+BEGIN
+    PERFORM check_admin_pin(p_pin);
+
+    v_clean_name := trim(p_player_name);
+    IF v_clean_name IS NULL OR length(v_clean_name) = 0 THEN
+        RAISE EXCEPTION 'Player name cannot be empty.';
+    END IF;
+
+    INSERT INTO players (name, is_active)
+    VALUES (v_clean_name, true)
+    ON CONFLICT (name) DO UPDATE 
+    SET is_active = true
+    RETURNING id INTO v_player_id;
+
+    SELECT COALESCE(MAX(batting_order), 0) INTO v_max_order
+    FROM match_players
+    WHERE match_id = p_match_id;
+
+    INSERT INTO match_players (match_id, player_id, batting_order, is_present)
+    VALUES (p_match_id, v_player_id, v_max_order + 1, true)
+    ON CONFLICT (match_id, player_id) DO UPDATE
+    SET is_present = true;
+
+    RETURN v_player_id;
+END;
+$$;
+
+-- Swap batting order between two players mid-match
+CREATE OR REPLACE FUNCTION swap_batting_order(
+    p_pin TEXT,
+    p_match_id UUID,
+    p_player_id_1 UUID,
+    p_player_id_2 UUID
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    v_order_1 INT;
+    v_order_2 INT;
+BEGIN
+    PERFORM check_admin_pin(p_pin);
+
+    SELECT batting_order INTO v_order_1 FROM match_players WHERE match_id = p_match_id AND player_id = p_player_id_1;
+    SELECT batting_order INTO v_order_2 FROM match_players WHERE match_id = p_match_id AND player_id = p_player_id_2;
+
+    IF v_order_1 IS NULL OR v_order_2 IS NULL THEN
+        RAISE EXCEPTION 'Both players must be in the match.';
+    END IF;
+
+    UPDATE match_players SET batting_order = -v_order_1 WHERE match_id = p_match_id AND player_id = p_player_id_1;
+    UPDATE match_players SET batting_order = v_order_1 WHERE match_id = p_match_id AND player_id = p_player_id_2;
+    UPDATE match_players SET batting_order = v_order_2 WHERE match_id = p_match_id AND player_id = p_player_id_1;
+
+    RETURN TRUE;
+END;
+$$;
