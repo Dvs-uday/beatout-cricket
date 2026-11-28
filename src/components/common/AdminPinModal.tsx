@@ -27,8 +27,11 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
     const success = await login(username, password);
     if (success) {
       setPassword('');
-      onClose();
-      if (onSuccess) onSuccess();
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        onClose();
+      }
     }
   };
 
