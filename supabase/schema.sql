@@ -421,7 +421,14 @@ END;
 $$;
 
 -- Add Single Player
-CREATE OR REPLACE FUNCTION add_player(p_pin TEXT, p_name TEXT)
+CREATE OR REPLACE FUNCTION add_player(
+    p_pin TEXT, 
+    p_name TEXT,
+    p_batting_style TEXT DEFAULT 'right_hand',
+    p_bowling_hand TEXT DEFAULT 'right_arm',
+    p_bowling_style TEXT DEFAULT 'pace',
+    p_player_role TEXT DEFAULT 'all_rounder'
+)
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -437,8 +444,15 @@ BEGIN
         RAISE EXCEPTION 'Player name cannot be empty.';
     END IF;
 
-    INSERT INTO players (name, is_active)
-    VALUES (v_clean_name, true)
+    INSERT INTO players (name, is_active, batting_style, bowling_hand, bowling_style, player_role)
+    VALUES (
+        v_clean_name, 
+        true,
+        COALESCE(p_batting_style, 'right_hand'),
+        COALESCE(p_bowling_hand, 'right_arm'),
+        COALESCE(p_bowling_style, 'pace'),
+        COALESCE(p_player_role, 'all_rounder')
+    )
     RETURNING id INTO v_id;
 
     RETURN v_id;
@@ -473,8 +487,17 @@ BEGIN
 END;
 $$;
 
--- Update / Rename / Soft-deactivate Player
-CREATE OR REPLACE FUNCTION update_player(p_pin TEXT, p_player_id UUID, p_name TEXT, p_is_active BOOLEAN)
+-- Update / Rename / Style / Soft-deactivate Player
+CREATE OR REPLACE FUNCTION update_player(
+    p_pin TEXT, 
+    p_player_id UUID, 
+    p_name TEXT, 
+    p_is_active BOOLEAN,
+    p_batting_style TEXT DEFAULT 'right_hand',
+    p_bowling_hand TEXT DEFAULT 'right_arm',
+    p_bowling_style TEXT DEFAULT 'pace',
+    p_player_role TEXT DEFAULT 'all_rounder'
+)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -491,7 +514,11 @@ BEGIN
 
     UPDATE players 
     SET name = v_clean_name,
-        is_active = p_is_active
+        is_active = p_is_active,
+        batting_style = COALESCE(p_batting_style, 'right_hand'),
+        bowling_hand = COALESCE(p_bowling_hand, 'right_arm'),
+        bowling_style = COALESCE(p_bowling_style, 'pace'),
+        player_role = COALESCE(p_player_role, 'all_rounder')
     WHERE id = p_player_id;
 
     IF NOT FOUND THEN

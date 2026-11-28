@@ -9,11 +9,14 @@ import {
   X, 
   Search, 
   ClipboardList,
-  Sparkles
+  Sparkles,
+  SlidersHorizontal
 } from 'lucide-react';
 import { useMatchStore } from '../../store/useMatchStore';
 import { useAdminStore } from '../../store/useAdminStore';
 import { useToast } from '../layout/ToastContainer';
+import { PlayerEditModal } from './PlayerEditModal';
+import { Player, BattingHand, BowlingHand, BowlingStyle, PlayerRole } from '../../types';
 
 interface PlayersManagerProps {
   onOpenPinModal: (callback?: () => void) => void;
@@ -28,8 +31,7 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
   const [showBulkAdd, setShowBulkAdd] = useState(false);
   const [singleName, setSingleName] = useState('');
   const [bulkText, setBulkText] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState('');
+  const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const filteredPlayers = useMemo(() => {
@@ -97,29 +99,40 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
     await executeBulk();
   };
 
-  const handleStartRename = (id: string, currentName: string) => {
+  const handleOpenEditModal = (player: Player) => {
     if (!isAdmin) {
       onOpenPinModal(() => {
-        setEditingId(id);
-        setEditName(currentName);
+        setEditingPlayer(player);
       });
       return;
     }
-    setEditingId(id);
-    setEditName(currentName);
+    setEditingPlayer(player);
   };
 
-  const handleSaveRename = async (id: string, isActive: boolean) => {
-    const clean = editName.trim();
-    if (!clean) return;
-
-    const executeRename = async () => {
+  const handleSavePlayerProfile = async (
+    playerId: string,
+    name: string,
+    isActive: boolean,
+    battingStyle: BattingHand,
+    bowlingHand: BowlingHand,
+    bowlingStyle: BowlingStyle,
+    playerRole: PlayerRole
+  ) => {
+    const executeSave = async () => {
       setIsSubmitting(true);
       try {
-        const ok = await updatePlayer(id, clean, isActive);
+        const ok = await updatePlayer(
+          playerId,
+          name,
+          isActive,
+          battingStyle,
+          bowlingHand,
+          bowlingStyle,
+          playerRole
+        );
         if (ok) {
-          setEditingId(null);
-          showToast('Player updated', 'success');
+          setEditingPlayer(null);
+          showToast(`Updated ${name}'s profile!`, 'success');
         }
       } finally {
         setIsSubmitting(false);
@@ -127,11 +140,11 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
     };
 
     if (!isAdmin) {
-      onOpenPinModal(executeRename);
+      onOpenPinModal(executeSave);
       return;
     }
 
-    await executeRename();
+    await executeSave();
   };
 
   const handleToggleActive = async (id: string, name: string, currentActive: boolean) => {
@@ -229,73 +242,83 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
       </div>
 
       {/* Player List */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {filteredPlayers.map(player => {
-          const isEditing = editingId === player.id;
+          const isLHB = player.batting_style === 'left_hand';
+          const isBowlerNone = player.bowling_hand === 'none';
+          const bowlingDesc = isBowlerNone
+            ? 'No bowl'
+            : `${player.bowling_hand === 'left_arm' ? 'LA' : 'RA'} ${player.bowling_style === 'spin' ? 'Spin' : 'Pace'}`;
 
           return (
             <div
               key={player.id}
               className={`p-3 rounded-2xl flex items-center justify-between border transition-all ${
                 player.is_active
-                  ? 'bg-slate-900/90 border-slate-800 text-white'
+                  ? 'bg-slate-900/90 border-slate-800 text-white shadow-sm'
                   : 'bg-slate-950/60 border-slate-900 text-slate-400 opacity-60'
               }`}
             >
-              {isEditing ? (
-                <div className="flex-1 flex items-center gap-2 mr-2">
-                  <input
-                    type="text"
-                    value={editName}
-                    onChange={e => setEditName(e.target.value)}
-                    className="flex-1 bg-slate-800 border border-cricket-500 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none"
-                    autoFocus
-                  />
-                  <button
-                    onClick={() => handleSaveRename(player.id, player.is_active)}
-                    className="p-1.5 bg-cricket-600 text-white rounded-lg active:scale-90"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => setEditingId(null)}
-                    className="p-1.5 bg-slate-800 text-slate-400 rounded-lg active:scale-90"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2.5 truncate">
-                  <span className={`w-2 h-2 rounded-full ${player.is_active ? 'bg-cricket-500' : 'bg-slate-600'}`} />
-                  <span className="font-semibold text-xs truncate">{player.name}</span>
-                  {!player.is_active && (
-                    <span className="text-[10px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">
-                      inactive
+              {/* Tap to edit */}
+              <div
+                onClick={() => handleOpenEditModal(player)}
+                className="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1 mr-2 active:opacity-75 transition-opacity"
+              >
+                <span className={`w-2 h-2 rounded-full shrink-0 ${player.is_active ? 'bg-cricket-500' : 'bg-slate-600'}`} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-bold text-xs truncate text-white">{player.name}</span>
+                    
+                    {/* Role badge */}
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                      player.player_role === 'batsman'
+                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                        : player.player_role === 'bowler'
+                        ? 'bg-cricket-500/20 text-cricket-400 border border-cricket-500/30'
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}>
+                      {player.player_role === 'batsman' ? 'Batsman' : player.player_role === 'bowler' ? 'Bowler' : 'All-Rounder'}
                     </span>
-                  )}
+
+                    {!player.is_active && (
+                      <span className="text-[9px] text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">
+                        inactive
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Batting & Bowling Style tags */}
+                  <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1.5 font-medium">
+                    <span className="text-slate-300">{isLHB ? 'LHB' : 'RHB'}</span>
+                    <span>•</span>
+                    <span className={player.bowling_style === 'spin' ? 'text-purple-300' : 'text-red-300'}>
+                      {bowlingDesc}
+                    </span>
+                  </div>
                 </div>
-              )}
+              </div>
 
               {/* Action Buttons */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
-                  onClick={() => handleStartRename(player.id, player.name)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg active:scale-90"
-                  title="Rename"
+                  onClick={() => handleOpenEditModal(player)}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cricket-400 border border-slate-700/60 active:scale-90 transition-all flex items-center gap-1 text-[11px] font-bold"
+                  title="Edit profile & style"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
+                  <span className="hidden xs:inline">Edit</span>
                 </button>
 
                 <button
                   onClick={() => handleToggleActive(player.id, player.name, player.is_active)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold active:scale-95 transition-all ${
+                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold active:scale-95 transition-all ${
                     player.is_active
-                      ? 'bg-slate-800 text-slate-400 hover:text-red-400'
+                      ? 'bg-slate-800/80 text-slate-400 hover:text-red-400 border border-slate-700/40'
                       : 'bg-cricket-950 text-cricket-400 border border-cricket-800'
                   }`}
                   title={player.is_active ? 'Deactivate' : 'Reactivate'}
                 >
-                  {player.is_active ? 'Deactivate' : 'Reactivate'}
+                  {player.is_active ? 'Active' : 'Off'}
                 </button>
               </div>
             </div>
@@ -308,6 +331,17 @@ export const PlayersManager: React.FC<PlayersManagerProps> = ({ onOpenPinModal }
           </p>
         )}
       </div>
+
+      {/* Edit Player Profile Modal */}
+      {editingPlayer && (
+        <PlayerEditModal
+          isOpen={Boolean(editingPlayer)}
+          onClose={() => setEditingPlayer(null)}
+          player={editingPlayer}
+          onSave={handleSavePlayerProfile}
+          isSubmitting={isSubmitting}
+        />
+      )}
     </div>
   );
 };

@@ -50,9 +50,23 @@ interface MatchStoreState {
   updateBattingOrder: (playerOrders: { player_id: string; batting_order: number }[]) => Promise<boolean>;
   
   // Player management
-  addPlayer: (name: string) => Promise<boolean>;
+  addPlayer: (
+    name: string,
+    battingStyle?: string,
+    bowlingHand?: string,
+    bowlingStyle?: string,
+    playerRole?: string
+  ) => Promise<boolean>;
   bulkAddPlayers: (names: string[]) => Promise<number>;
-  updatePlayer: (playerId: string, name: string, isActive: boolean) => Promise<boolean>;
+  updatePlayer: (
+    playerId: string,
+    name: string,
+    isActive: boolean,
+    battingStyle?: string,
+    bowlingHand?: string,
+    bowlingStyle?: string,
+    playerRole?: string
+  ) => Promise<boolean>;
   
   // Clear error
   clearError: () => void;
@@ -566,14 +580,24 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
     }
   },
 
-  addPlayer: async (name: string) => {
+  addPlayer: async (
+    name: string,
+    battingStyle?: string,
+    bowlingHand?: string,
+    bowlingStyle?: string,
+    playerRole?: string
+  ) => {
     const pin = useAdminStore.getState().pin;
     if (!pin) return false;
 
     try {
       await offlineQueue.enqueueAction('add_player', {
         p_pin: pin,
-        p_name: name
+        p_name: name,
+        p_batting_style: battingStyle || 'right_hand',
+        p_bowling_hand: bowlingHand || 'right_arm',
+        p_bowling_style: bowlingStyle || 'pace',
+        p_player_role: playerRole || 'all_rounder'
       });
       await get().fetchPlayers();
       return true;
@@ -600,7 +624,15 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
     }
   },
 
-  updatePlayer: async (playerId: string, name: string, isActive: boolean) => {
+  updatePlayer: async (
+    playerId: string,
+    name: string,
+    isActive: boolean,
+    battingStyle?: string,
+    bowlingHand?: string,
+    bowlingStyle?: string,
+    playerRole?: string
+  ) => {
     const pin = useAdminStore.getState().pin;
     if (!pin) return false;
 
@@ -609,7 +641,11 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
         p_pin: pin,
         p_player_id: playerId,
         p_name: name,
-        p_is_active: isActive
+        p_is_active: isActive,
+        p_batting_style: battingStyle || 'right_hand',
+        p_bowling_hand: bowlingHand || 'right_arm',
+        p_bowling_style: bowlingStyle || 'pace',
+        p_player_role: playerRole || 'all_rounder'
       });
       await get().fetchPlayers();
       return true;

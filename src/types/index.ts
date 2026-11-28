@@ -4,10 +4,19 @@ export type DismissalType = 'bowled' | 'caught';
 export type MatchStatus = 'setup' | 'live' | 'completed';
 export type RoundStatus = 'live' | 'completed';
 
+export type BattingHand = 'right_hand' | 'left_hand';
+export type BowlingHand = 'right_arm' | 'left_arm' | 'none';
+export type BowlingStyle = 'pace' | 'spin' | 'none';
+export type PlayerRole = 'batsman' | 'bowler' | 'all_rounder';
+
 export interface Player {
   id: string;
   name: string;
   is_active: boolean;
+  batting_style?: BattingHand | string;
+  bowling_hand?: BowlingHand | string;
+  bowling_style?: BowlingStyle | string;
+  player_role?: PlayerRole | string;
   created_at?: string;
 }
 

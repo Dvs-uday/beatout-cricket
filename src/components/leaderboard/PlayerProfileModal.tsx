@@ -18,6 +18,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
   playerName,
 }) => {
   const [loading, setLoading] = useState(true);
+  const [playerInfo, setPlayerInfo] = useState<any>(null);
   const [inningsHistory, setInningsHistory] = useState<any[]>([]);
   const [nemesisBowlers, setNemesisBowlers] = useState<any[]>([]);
   const [careerStats, setCareerStats] = useState<any>(null);
@@ -29,6 +30,13 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
     async function loadPlayerData() {
       setLoading(true);
       try {
+        // 0. Fetch player record for batting & bowling style
+        const { data: pData } = await supabase
+          .from('players')
+          .select('*')
+          .eq('id', playerId)
+          .maybeSingle();
+
         // 1. Fetch batting stats overall for this player
         const { data: bStats } = await supabase
           .from('batting_stats_overall')
@@ -53,6 +61,7 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
           .limit(5);
 
         if (isMounted) {
+          setPlayerInfo(pData);
           setCareerStats(bStats);
           setInningsHistory(innings || []);
           setNemesisBowlers(h2h || []);
@@ -103,8 +112,35 @@ export const PlayerProfileModal: React.FC<PlayerProfileModalProps> = ({
               👤
             </div>
             <div>
-              <h3 className="text-base font-black text-white">{playerName}</h3>
-              <p className="text-[11px] text-slate-400">Player Career Profile</p>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-base font-black text-white">{playerName}</h3>
+                {playerInfo?.player_role && (
+                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                    playerInfo.player_role === 'batsman'
+                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                      : playerInfo.player_role === 'bowler'
+                      ? 'bg-cricket-500/20 text-cricket-400 border border-cricket-500/30'
+                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                  }`}>
+                    {playerInfo.player_role === 'batsman' ? 'Batsman' : playerInfo.player_role === 'bowler' ? 'Bowler' : 'All-Rounder'}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400">
+                {playerInfo ? (
+                  <>
+                    <span>{playerInfo.batting_style === 'left_hand' ? 'LHB' : 'RHB'}</span>
+                    <span> • </span>
+                    <span>
+                      {playerInfo.bowling_hand === 'none'
+                        ? 'No bowl'
+                        : `${playerInfo.bowling_hand === 'left_arm' ? 'LA' : 'RA'} ${playerInfo.bowling_style === 'spin' ? 'Spin' : 'Pace'}`}
+                    </span>
+                  </>
+                ) : (
+                  'Player Career Profile'
+                )}
+              </p>
             </div>
           </div>
           <button
