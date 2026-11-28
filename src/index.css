@@ -51,7 +51,7 @@ button, a, input, select {
 
 /* Content spacing above bottom navigation */
 .pb-content-nav {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 7.5rem);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8rem) !important;
 }
 
 /* Hide scrollbars while preserving momentum scrolling */

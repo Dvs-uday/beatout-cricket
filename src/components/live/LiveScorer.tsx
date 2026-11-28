@@ -255,7 +255,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
   // MATCH CONCLUDED VIEW FOR SCORER / ADMIN
   if (currentMatch.status === 'completed') {
     return (
-      <div className="max-w-md mx-auto px-3 xs:px-4 py-4 space-y-4 pb-36 select-none">
+      <div className="max-w-md mx-auto px-3 xs:px-4 pt-3.5 xs:pt-4 space-y-4 pb-content-nav select-none">
         {/* MATCH CONCLUDED HERO CARD */}
         <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-cricket-950/60 border-2 border-cricket-500/80 rounded-3xl p-6 text-center shadow-2xl animate-in zoom-in-95 duration-200">
           <div className="w-16 h-16 mx-auto rounded-3xl bg-cricket-500/20 border-2 border-cricket-400/40 flex items-center justify-center text-3xl mb-3 shadow-xl">
@@ -344,7 +344,7 @@ export const LiveScorer: React.FC<LiveScorerProps> = ({
   }
 
   return (
-    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-36 select-none">
+    <div className="max-w-md mx-auto px-3 xs:px-4 pt-2.5 xs:pt-3 space-y-3 pb-content-nav select-none">
       {/* Top Banner: Round Info & Quick Actions */}
       <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl px-4 py-2.5">
         <div>

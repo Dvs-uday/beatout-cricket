@@ -200,7 +200,7 @@ export const LeaderboardView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto px-3 xs:px-4 py-2.5 xs:py-3 space-y-3 pb-content-nav select-none">
+    <div className="max-w-md mx-auto px-3 xs:px-4 pt-2.5 xs:pt-3 space-y-3 pb-content-nav select-none">
       {/* Title & CSV Export */}
       <div className="flex items-center justify-between">
         <div>
